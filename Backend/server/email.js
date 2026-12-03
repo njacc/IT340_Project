@@ -22,7 +22,7 @@ async function sendVerEmail(email, token) {
         from: '"Graphic Scouts" <${process.env.EMAIL_USER}>',
         to: email,
         subject: 'Verify your Graphic Scouts Email Account',
-        html: '<div style="font-family: times new roman; padding: 20px; text-align: center;"> <h2>Welcome to Graphic Scouts</h2> <p>Click the button below to verify your email address</p> <a href="${verLink}" style="background-color: royalblue; color: white; padding: 12px 24px; font-family: times new roman; border-radius: 5px;">Verify Email</a> </div> <p>This link expires in one hour</p>'
+        html: '<div style="font-family: times new roman; padding: 20px; text-align: center;"> <h2>Welcome to Graphic Scouts</h2> <p>Click the button below to verify your email address</p> <a href="${verLink}" style="background-color: royalblue; color: white; padding: 12px 24px; font-family: times new roman; border-radius: 5px;">Verify Email</a> <p>This link expires in one hour</p> </div>'
     });
 }
 

@@ -172,13 +172,16 @@ router.get('/verify/:token', wrap(async (req, res) => {
   const user = await User.findOneAndUpdate(
     { verifyTokenHash: sha256(token) },
     { verifyTokenExpire: { $gt: new Date() }}, 
-    { verified: false }
+    { verified: false },
+    { $set: { verified: true },
+      $unset: {verifyTokenHash: 1, verifyTokenExpire: 1}
+    }
   );
   if (!user) {
     return res.status(400).json({ error: 'Invalid or expired verification link' });
   }
 
-  res.json({ ok: true });
+  res.json({ ok: true, message: 'Account verified successfully' });
 }));
 
 module.exports = router;

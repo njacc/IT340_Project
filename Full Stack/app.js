@@ -201,3 +201,51 @@ if (document.getElementById('grid')) {
 }
 
 initSession();
+
+/* Compare tab*/
+const product1 = document.getElementById('product1');
+const product2 = document.getElementById('product2');
+
+let compareProducts = [];
+
+async function loadCompareProducts() {
+  if (!product1 || !product2) return;
+
+  try {
+    const { items } = await api('/products');
+
+    compareProducts = items;
+
+    [product1, product2].forEach(select => {
+      select.innerHTML = '<option value="">Choose a Graphics Card</option>';
+
+      items.forEach(p => {
+        select.innerHTML += `<option value="${esc(p._id)}">${esc(p.name)}</option>`;
+      });
+    });
+
+  } catch (err) {
+    document.getElementById('compareMsg').textContent =
+      'Unable to load graphics cards.';
+  }
+}
+
+function displayProducts() {
+  [product1, product2].forEach((select, i) => {
+    const product = compareProducts.find(p => p._id === select.value);
+    const card = document.getElementById(`card${i + 1}`);
+    card.innerHTML = product ? `
+            <img src="${esc(product.image)}" alt="Graphics card">
+            <h2>${esc(product.name)}</h2>
+            <p><strong>Price:</strong> $${Number(product.price).toFixed(2)}</p>
+            <p><strong>Brand:</strong> ${esc(product.brand)}</p>
+            <p><strong>VRAM:</strong> ${esc(product.vram)}${String(product.vram).includes('GB') ? '' : 'GB'}</p>
+        ` : '<p>Select a graphics card above</p>';
+  });
+}
+
+if (product1 && product2) {
+  product1.addEventListener('change', displayProducts);
+  product2.addEventListener('change', displayProducts);
+  loadCompareProducts();
+}

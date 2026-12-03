@@ -1,5 +1,6 @@
 'use strict';
 
+const sendVerEmail = require('../mailer');
 const crypto = require('crypto');
 const express = require('express');
 const User = require('../models/User');
@@ -80,11 +81,16 @@ router.post('/register', wrap(async (req, res) => {
 
   const verifyToken = crypto.randomBytes(32).toString('hex');
 
+  let user;
+
+  // Added verified and verify TokenExpire fields so when the user creates an account, it will check if the link is expired or not. if they dont click the link their account wont be verified and they cant login
   try {
-    await User.create({
+    user = await User.create({
       email: creds.email,
       passwordHash: await hashPassword(creds.password),
-      verifyTokenHash: sha256(verifyToken)
+      verified: false,
+      verifyTokenHash: sha256(verifyToken),
+      verifyTokenExpire: new Date(Date.now() + 60 * 60 * 1000) // Sets the expiration time for the link, set to 1 hour but can be changed
     });
   } catch (err) {
     if (err && err.code === 11000) {
@@ -95,10 +101,20 @@ router.post('/register', wrap(async (req, res) => {
 
   // Sending email is Milestone 3. Until then the link is printed here so the
   // verify flow can still be tested. (Never print passwords.)
-  console.log(`[verify] ${creds.email} -> /verify.html?token=${verifyToken}`);
+  
+  // Takes email and toke and send them in an email to the user to verify their account
 
-  res.status(201).json({ ok: true });
+  try {
+    await sendVerEmail(user.email, verifyToken);;
+  } catch (err) {
+    console.error('Email sending Failed:', err.message);
+
+    return res.status(503).json({ error: 'Failed to send verification email' });
+  }
+
+  res.status(201).json({ email: user.email, message: 'Verification email sent. Please check your inbox.' });
 }));
+
 
 /* ---------- POST /api/auth/login ---------- */
 router.post('/login', wrap(async (req, res) => {
@@ -151,19 +167,24 @@ router.post('/logout', wrap(async (req, res) => {
 /* ---------- GET /api/auth/verify/:token ---------- */
 router.get('/verify/:token', wrap(async (req, res) => {
   const token = req.params.token;
+
   if (!TOKEN_RE.test(token)) {
     return res.status(400).json({ error: 'Invalid or expired verification link' });
   }
 
   const user = await User.findOneAndUpdate(
     { verifyTokenHash: sha256(token) },
-    { verified: true, verifyTokenHash: null }
+    { verifyTokenExpire: { $gt: new Date() }}, 
+    { verified: false },
+    { $set: { verified: true },
+      $unset: {verifyTokenHash: 1, verifyTokenExpire: 1}
+    }
   );
   if (!user) {
     return res.status(400).json({ error: 'Invalid or expired verification link' });
   }
 
-  res.json({ ok: true });
+  res.json({ ok: true, message: 'Account verified successfully' });
 }));
 
 module.exports = router;

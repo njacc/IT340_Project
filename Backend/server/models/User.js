@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true },
   verified: { type: Boolean, default: false },
   verifyTokenHash: { type: String, default: null },
+  verifyTokenExpire: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now }
 });
 

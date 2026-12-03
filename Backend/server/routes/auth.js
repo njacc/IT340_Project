@@ -83,6 +83,7 @@ router.post('/register', wrap(async (req, res) => {
 
   let user;
 
+  // Added verified and verify TokenExpire fields so when the user creates an account, it will check if the link is expired or not. if they dont click the link their account wont be verified and they cant login
   try {
     user = await User.create({
       email: creds.email,

@@ -89,7 +89,7 @@ router.post('/register', wrap(async (req, res) => {
       passwordHash: await hashPassword(creds.password),
       verified: false,
       verifyTokenHash: sha256(verifyToken),
-      verifyTokenExpire: new Date(Date.now() + 60 * 60 * 1000) // 1 hour expiration
+      verifyTokenExpire: new Date(Date.now() + 60 * 60 * 1000) // Sets the expiration time for the link, set to 1 hour but can be changed
     });
   } catch (err) {
     if (err && err.code === 11000) {
@@ -100,6 +100,8 @@ router.post('/register', wrap(async (req, res) => {
 
   // Sending email is Milestone 3. Until then the link is printed here so the
   // verify flow can still be tested. (Never print passwords.)
+  
+  // Takes email and toke and send them in an email to the user to verify their account
 
   try {
     await sendVerEmail(user.email, verifyToken);;

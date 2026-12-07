@@ -1,0 +1,6 @@
+### Include these two lines in 'VirtualHost *:80' or 'VirtualHost *:443' in the sites-available conf file for the hosted webpage ###
+
+ErrorLog "${APACHE_LOG_DIR}/ERRORLOGPATH"
+CustomLog "${APACHE_LOG_DIR}/ACCESSLOGPATH" LogName
+
+### Default APACHE_LOG_DIR will send to /var/log/apache2 ###

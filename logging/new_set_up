@@ -8,4 +8,4 @@ sudo /usr/local/bin/new_db_og.sh
 sudo head /var/log/gpuscout/db-$(date +%F).log
 
 sudo crontab -e 
-*/
+*/     /usr/local/bin/new_db_log.sh

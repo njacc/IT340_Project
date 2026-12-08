@@ -25,9 +25,9 @@ Installation: Open each script for it's respective VM, install the script, test 
 
 - DB VM: 
 
-1: sudo cp db_log.sh /usr/local/bin/db_log.sh
+1: sudo cp db_log.sh /usr/local/bin/New db_log.sh
 
-2: sudo chmod 750 /usr/local/bin/db_log.sh
+2: sudo chmod 750 /usr/local/bin/New db_log.sh
 
 3: sudo ufw logging on
 
@@ -39,9 +39,9 @@ Installation: Open each script for it's respective VM, install the script, test 
 
 - BE VM:
 
-1: sudo cp be_log.sh /usr/local/bin/be_log.sh
+1: sudo cp be_log.sh /usr/local/bin/New be_log.sh
 
-2: sudo chmod 750 /usr/local/bin/be_log.sh
+2: sudo chmod 750 /usr/local/bin/New be_log.sh
 
 3: sudo ufw logging on
 

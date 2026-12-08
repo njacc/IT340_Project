@@ -1,5 +1,7 @@
 'use strict';
 
+require('dotenv').config();
+
 /*
  * Runs on the back-end VM. Apache on the front-end VM serves the HTML/CSS/JS
  * and forwards every /api/... request here, so the browser only ever talks to

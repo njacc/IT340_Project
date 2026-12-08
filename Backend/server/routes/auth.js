@@ -6,6 +6,7 @@ const express = require('express');
 const User = require('../models/User');
 const Session = require('../models/Session');
 const { hashPassword, verifyPassword, DUMMY_HASH } = require('../utils/password');
+const audit = require('../utils/audit');
 
 const router = express.Router();
 
@@ -15,6 +16,7 @@ const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
 const REQUIRE_VERIFICATION = process.env.REQUIRE_VERIFICATION === 'true';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOKEN_RE = /^[a-f0-9]{64}$/;
+const SHOW_VERIFY_LINK = process.env.SHOW_VERIFY_LINK === 'true';
 
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -94,6 +96,7 @@ router.post('/register', wrap(async (req, res) => {
     });
   } catch (err) {
     if (err && err.code === 11000) {
+      audit.write('register_duplicate', req, { email: creds.email });
       return res.status(409).json({ error: 'An account with that email already exists' });
     }
     throw err;
@@ -112,7 +115,10 @@ router.post('/register', wrap(async (req, res) => {
     return res.status(503).json({ error: 'Failed to send verification email' });
   }
 
-  res.status(201).json({ email: user.email, message: 'Verification email sent. Please check your inbox.' });
+  audit.write('register_ok', req, { email: user.email });
+  const body = { email: user.email, message: 'Verification email sent. Please check your inbox.' };
+  if (SHOW_VERIFY_LINK) body.verifyUrl = `/verify.html?token=${verifyToken}`;
+  res.status(201).json(body);
 }));
 
 
@@ -130,6 +136,7 @@ router.post('/login', wrap(async (req, res) => {
 
   // Same message for "no such email" and "wrong password".
   if (!user || !ok) {
+    audit.write('login_failed', req, { email: creds.email, reason: user ? 'bad_password' : 'no_user' });
     return res.status(401).json({ error: 'Invalid email or password' });
   }
   if (REQUIRE_VERIFICATION && !user.verified) {
@@ -143,6 +150,7 @@ router.post('/login', wrap(async (req, res) => {
     expiresAt: new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000)
   });
 
+  audit.write('login_ok', req, { email: user.email });
   setSessionCookie(res, token);
   res.json({ email: user.email });
 }));
@@ -160,6 +168,7 @@ router.post('/logout', wrap(async (req, res) => {
   if (token && TOKEN_RE.test(token)) {
     await Session.deleteOne({ tokenHash: sha256(token) });
   }
+  audit.write('logout', req, {});
   clearSessionCookie(res);
   res.json({ ok: true });
 }));
@@ -173,12 +182,9 @@ router.get('/verify/:token', wrap(async (req, res) => {
   }
 
   const user = await User.findOneAndUpdate(
-    { verifyTokenHash: sha256(token) },
-    { verifyTokenExpire: { $gt: new Date() }}, 
-    { verified: false },
-    { $set: { verified: true },
-      $unset: {verifyTokenHash: 1, verifyTokenExpire: 1}
-    }
+    { verifyTokenHash: sha256(token), verifyTokenExpire: { $gt: new Date() } },
+    { $set: { verified: true }, $unset: { verifyTokenHash: 1, verifyTokenExpire: 1 } },
+    { new: true }
   );
   if (!user) {
     return res.status(400).json({ error: 'Invalid or expired verification link' });

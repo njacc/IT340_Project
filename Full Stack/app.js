@@ -244,8 +244,50 @@ function displayProducts() {
   });
 }
 
+function renderStats(a, b) {
+  const el = document.getElementById('stats');
+  if (!el) return;
+  if (!a || !b) { el.innerHTML = '<p>Select two cards to compare.</p>'; return; }
+
+  const dp = b.price - a.price;
+  const pct = a.price ? Math.abs(dp) / a.price * 100 : 0;
+  const dv = Number(b.vram) - Number(a.vram);
+  const cheaper = dp === 0 ? 'Same price' : (dp < 0 ? esc(b.name) + ' is cheaper' : esc(a.name) + ' is cheaper');
+
+  el.innerHTML = `
+    <p><strong>Price:</strong> $${a.price.toFixed(2)} vs $${b.price.toFixed(2)}</p>
+    <p><strong>Difference:</strong> $${Math.abs(dp).toFixed(2)} (${pct.toFixed(1)}%)</p>
+    <p><strong>VRAM:</strong> ${esc(a.vram)}GB vs ${esc(b.vram)}GB (${dv === 0 ? 'equal' : (dv > 0 ? '+' : '') + dv + 'GB'})</p>
+    <p><strong>Cheaper:</strong> ${cheaper}</p>
+    <p><strong>More VRAM:</strong> ${dv === 0 ? 'Equal' : (dv > 0 ? esc(b.name) : esc(a.name))}</p>`;
+}
+
+async function loadVendorPrices(name) {
+  const el = document.getElementById('vendorPrices');
+  if (!el) return;
+  if (!name) { el.innerHTML = '<p>Select a card to look up vendor prices.</p>'; return; }
+
+  el.innerHTML = '<p>Looking up vendor prices…</p>';
+  try {
+    const { results } = await api('/compare?q=' + encodeURIComponent(name));
+    if (!results.length) { el.innerHTML = '<p>No vendor matches found.</p>'; return; }
+    el.innerHTML = results.map(r =>
+      `<p><strong>${esc(r.vendor)}:</strong> $${Number(r.price).toFixed(2)} — ${esc(r.title)}${r.nearest ? ' <em>(nearest)</em>' : ''}</p>`
+    ).join('');
+  } catch {
+    el.innerHTML = '<p>Vendor lookup unavailable.</p>';
+  }
+}
+
 if (product1 && product2) {
-  product1.addEventListener('change', displayProducts);
-  product2.addEventListener('change', displayProducts);
+  const refresh = () => {
+    displayProducts();
+    const a = compareProducts.find(p => p._id === product1.value);
+    const b = compareProducts.find(p => p._id === product2.value);
+    renderStats(a, b);
+    loadVendorPrices((a || b || {}).name || '');
+  };
+  product1.addEventListener('change', refresh);
+  product2.addEventListener('change', refresh);
   loadCompareProducts();
 }

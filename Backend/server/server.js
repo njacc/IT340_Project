@@ -25,6 +25,7 @@ if (!process.env.MONGO_URI) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 // A few basic security headers.
@@ -45,6 +46,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/compare', require('./routes/compare'));
 
 if (process.env.STATIC_DIR) {
   app.use(express.static(path.resolve(process.env.STATIC_DIR)));

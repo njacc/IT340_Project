@@ -1,6 +1,6 @@
 'use strict';
 
-const sendVerEmail = require('../mailer');
+const {sendVerEmail} = require('../mailer');
 const crypto = require('crypto');
 const express = require('express');
 const User = require('../models/User');
@@ -178,7 +178,8 @@ router.get('/verify/:token', wrap(async (req, res) => {
     { verified: false },
     { $set: { verified: true },
       $unset: {verifyTokenHash: 1, verifyTokenExpire: 1}
-    }
+    },
+    {new: true}
   );
   if (!user) {
     return res.status(400).json({ error: 'Invalid or expired verification link' });

@@ -1,3 +1,15 @@
+db log script set up
+
+sudo nano /usr/local/bin/new_db_log.sh
+
+Sudo chmod 750 /usr/local/bin/new_log.sh
+sudo apt install jq
+sudo /usr/local/bin/new_db_og.sh
+sudo head /var/log/gpuscout/db-$(date +%F).log
+
+sudo crontab -e 
+*/5 * * * * /usr/local/bin/new_db_log.sh
+
 db log script
 
 sudo nano /usr/local/bin/new_db_log.sh

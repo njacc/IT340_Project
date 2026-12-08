@@ -1,3 +1,5 @@
+db log script
+
 sudo nano /usr/local/bin/new_db_log.sh
 
 Sudo chmod 750 /usr/local/bin/new_log.sh
